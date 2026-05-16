@@ -1,0 +1,167 @@
+version: "3.9"
+
+# ============================================================
+# Market Data Service — local dev stack
+#
+# Usage:
+#   docker compose up -d
+#   docker compose logs -f market-data
+#
+# Services:
+#   postgres   — TimescaleDB (PostgreSQL + timescaledb extension)
+#   redis      — Redis 7 (quote cache + pub/sub)
+#   kafka      — Kafka 3 (KRaft mode, no Zookeeper)
+#   prometheus — Prometheus scraping :3001/metrics
+#   grafana    — Grafana at http://localhost:3000
+#   market-data — the service itself (optional, build locally)
+# ============================================================
+
+networks:
+  mds:
+    driver: bridge
+
+volumes:
+  pg_data:
+  redis_data:
+  kafka_data:
+  prometheus_data:
+  grafana_data:
+
+services:
+
+  # ── TimescaleDB ─────────────────────────────────────────────
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       marketdata
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d marketdata"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [mds]
+
+  # ── Redis ────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+        --maxmemory 512mb
+        --maxmemory-policy allkeys-lru
+        --save 60 1000
+        --appendonly no
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks: [mds]
+
+  # ── Kafka (KRaft — no Zookeeper) ─────────────────────────────
+  kafka:
+    image: bitnami/kafka:3.7
+    restart: unless-stopped
+    environment:
+      KAFKA_CFG_NODE_ID:                       1
+      KAFKA_CFG_PROCESS_ROLES:                 broker,controller
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS:      1@kafka:9093
+      KAFKA_CFG_LISTENERS:                     PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS:          PLAINTEXT://kafka:9092
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES:     CONTROLLER
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE:     "false"
+      KAFKA_CFG_NUM_PARTITIONS:                6
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR:    1
+      KAFKA_CFG_LOG_RETENTION_HOURS:           24
+      KAFKA_CFG_COMPRESSION_TYPE:              lz4
+      ALLOW_PLAINTEXT_LISTENER:                "yes"
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks: [mds]
+
+  # ── Prometheus ───────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks: [mds]
+    depends_on:
+      - market-data
+
+  # ── Grafana ──────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER:     admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP:     "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    networks: [mds]
+    depends_on:
+      - prometheus
+
+  # ── Market Data Service ──────────────────────────────────────
+  market-data:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT:           "3001"
+      DATABASE_URL:   postgresql://postgres:postgres@postgres:5432/marketdata
+      REDIS_URL:      redis://redis:6379
+      KAFKA_BROKERS:  kafka:9092
+      JWT_SECRET:     ${JWT_SECRET:-change-me-in-production}
+      ENABLE_VENDOR:  ${ENABLE_VENDOR:-false}
+      # TrueData credentials — set in .env file, never hardcode
+      TRUEDATA_WS_URL:   ${TRUEDATA_WS_URL:-}
+      TRUEDATA_USERNAME: ${TRUEDATA_USERNAME:-}
+      TRUEDATA_PASSWORD: ${TRUEDATA_PASSWORD:-}
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks: [mds]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
