@@ -3,7 +3,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Download, Loader2, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
 import StatCard from "../../components/StatCard";
 import EmptyState from "../../components/EmptyState";
-import type { Currency, Stock } from "../../types";
+import type { Stock } from "../../types";
 import {
   aggregate,
   exportToCsv,
@@ -12,12 +12,8 @@ import {
 } from "../../lib/calculations";
 import { colorForChange, formatMoney, formatNumber, formatPercent } from "../../lib/format";
 import StockForm from "./StockForm";
-import type { StocksHook } from "../../lib/dataHooks";
-
-interface Props {
-  stocks: StocksHook;
-  currency: Currency;
-}
+import { useStocks } from "../../lib/dataHooks";
+import { useUIStore } from "../../lib/store";
 
 const SECTOR_COLORS = [
   "#7c3aed",
@@ -31,7 +27,9 @@ const SECTOR_COLORS = [
   "#f97316",
 ];
 
-export default function StocksPage({ stocks: hook, currency }: Props) {
+export default function StocksPage() {
+  const hook = useStocks();
+  const { currency } = useUIStore();
   const { stocks, loading, error, addStock, updateStock, deleteStock } = hook;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Stock | null>(null);

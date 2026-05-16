@@ -1,48 +1,247 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html {
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-      "Helvetica Neue", Arial, sans-serif;
+  :root {
+    --sidebar-width: 240px;
+    --sidebar-collapsed: 64px;
+    --topbar-height: 64px;
   }
+
+  html {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Default to dark theme (dark-first design) */
   body {
-    @apply text-ink-800 dark:text-ink-100;
+    @apply bg-surface-primary text-text-primary;
+    min-height: 100vh;
+  }
+
+  /* Scrollbar styling for dark theme */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-surface-secondary;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-surface-border rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #334155;
+  }
+
+  /* Focus ring */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-accent-blue ring-offset-2 ring-offset-surface-primary;
   }
 }
 
 @layer components {
+  /* ── Buttons ── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-button px-3.5 py-2 text-sm font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed select-none;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+    @apply btn bg-accent-blue text-white hover:bg-accent-blue-hover;
   }
   .btn-secondary {
-    @apply btn bg-ink-100 text-ink-800 hover:bg-ink-200 dark:bg-ink-700 dark:text-ink-100 dark:hover:bg-ink-600;
+    @apply btn bg-surface-card text-text-secondary border border-surface-border hover:bg-surface-hover hover:text-text-primary;
   }
   .btn-ghost {
-    @apply btn text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-700;
+    @apply btn text-text-secondary hover:bg-surface-hover hover:text-text-primary;
   }
   .btn-danger {
-    @apply btn text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/30;
+    @apply btn text-loss hover:bg-loss-bg;
   }
+  .btn-success {
+    @apply btn text-profit hover:bg-profit-bg;
+  }
+  .btn-nse {
+    @apply btn bg-nse/10 text-nse border border-nse/20 hover:bg-nse/20;
+  }
+  .btn-bse {
+    @apply btn bg-bse/10 text-bse border border-bse/20 hover:bg-bse/20;
+  }
+
+  /* ── Inputs ── */
   .input {
-    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 dark:border-ink-700 dark:bg-ink-800 dark:placeholder:text-ink-500 dark:focus:ring-brand-900;
+    @apply w-full rounded-button border border-surface-border bg-surface-card px-3 py-2 text-sm text-text-primary
+      placeholder:text-text-tertiary
+      focus:border-accent-blue focus:outline-none focus:ring-2 focus:ring-accent-blue/20
+      transition-colors duration-150;
   }
   .label {
-    @apply block text-xs font-medium uppercase tracking-wide text-ink-500 dark:text-ink-300 mb-1.5;
+    @apply block text-xs font-medium uppercase tracking-wide text-text-tertiary mb-1.5;
   }
+  .select {
+    @apply input appearance-none cursor-pointer;
+  }
+
+  /* ── Cards ── */
   .card {
-    @apply rounded-xl border border-ink-100 bg-white shadow-card dark:border-ink-700 dark:bg-ink-800;
+    @apply rounded-card border border-surface-border bg-surface-card shadow-card;
   }
+  .card-hover {
+    @apply card transition-all duration-200 hover:border-accent-blue/30 hover:shadow-glow-blue;
+  }
+  .stat-card {
+    @apply card p-5 flex flex-col gap-2;
+  }
+
+  /* ── Badges / Chips ── */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-badge px-2.5 py-0.5 text-xs font-medium;
+  }
+  .chip-profit {
+    @apply chip bg-profit-bg text-profit;
+  }
+  .chip-loss {
+    @apply chip bg-loss-bg text-loss;
+  }
+  .chip-nse {
+    @apply chip bg-nse/10 text-nse;
+  }
+  .chip-bse {
+    @apply chip bg-bse/10 text-bse;
+  }
+  .chip-neutral {
+    @apply chip bg-surface-border text-text-secondary;
+  }
+
+  /* ── Tables ── */
+  .data-table {
+    @apply min-w-full text-sm;
+  }
+  .data-table th {
+    @apply px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-text-tertiary border-b border-surface-border;
+  }
+  .data-table td {
+    @apply px-4 py-3 border-b border-surface-border/50;
+  }
+  .data-table tbody tr {
+    @apply hover:bg-surface-hover/50 transition-colors duration-100;
+  }
+
+  /* ── Price display ── */
+  .price {
+    @apply font-mono tabular-nums;
+  }
+  .price-up {
+    @apply price text-profit;
+  }
+  .price-down {
+    @apply price text-loss;
+  }
+  .price-neutral {
+    @apply price text-text-secondary;
+  }
+
+  /* ── Flash animations for live prices ── */
+  .flash-up {
+    animation: flashGreen 0.4s ease-out;
+  }
+  .flash-down {
+    animation: flashRed 0.4s ease-out;
+  }
+
+  /* ── Skeleton loaders ── */
+  .skeleton {
+    @apply rounded bg-surface-border animate-pulse;
+  }
+  .skeleton-text {
+    @apply skeleton h-4;
+  }
+  .skeleton-title {
+    @apply skeleton h-6 w-3/4;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar-item {
+    @apply flex items-center gap-3 rounded-button px-3 py-2.5 text-sm font-medium text-text-secondary
+      hover:bg-surface-hover hover:text-text-primary transition-all duration-150 cursor-pointer;
+  }
+  .sidebar-item-active {
+    @apply sidebar-item bg-accent-blue/10 text-accent-blue border border-accent-blue/20;
+  }
+
+  /* ── Scrolling ticker ── */
+  .ticker-strip {
+    @apply flex gap-8 items-center whitespace-nowrap;
+    animation: ticker 40s linear infinite;
+  }
+  .ticker-strip:hover {
+    animation-play-state: paused;
+  }
+
+  /* ── Section headings ── */
+  .section-title {
+    @apply text-lg font-semibold text-text-primary;
+  }
+  .section-subtitle {
+    @apply text-sm text-text-secondary mt-0.5;
+  }
+
+  /* ── Dividers ── */
+  .divider {
+    @apply border-t border-surface-border;
+  }
+
+  /* ── Modal overlay ── */
+  .modal-backdrop {
+    @apply fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4;
+  }
+  .modal-panel {
+    @apply card w-full max-w-lg p-6 shadow-elevated animate-slide-up;
+  }
+
+  /* ── Disclaimer ── */
+  .disclaimer {
+    @apply text-xs text-text-tertiary border border-warning/20 bg-warning/5 rounded-badge px-3 py-2;
+  }
+
+  /* ── Legacy overrides (for backward compat during migration) ── */
+  .dark .card {
+    @apply bg-surface-card border-surface-border;
   }
 }
 
-/* Tabular numbers for money displays */
+/* Tabular numbers for money/price displays */
 .tabular {
   font-variant-numeric: tabular-nums;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Number count-up effect */
+@keyframes countUp {
+  0%   { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.count-up {
+  animation: countUp 0.5s ease-out;
+}
+
+/* Market ticker scroll */
+@keyframes ticker {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Price flash green */
+@keyframes flashGreen {
+  0%   { background-color: rgba(16, 185, 129, 0.25); }
+  100% { background-color: transparent; }
+}
+
+/* Price flash red */
+@keyframes flashRed {
+  0%   { background-color: rgba(239, 68, 68, 0.25); }
+  100% { background-color: transparent; }
 }

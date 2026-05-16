@@ -10,29 +10,23 @@ interface Props {
 
 export default function StatCard({ label, value, hint, icon, tone = "neutral" }: Props) {
   const toneColor =
-    tone === "positive"
-      ? "text-emerald-600 dark:text-emerald-400"
-      : tone === "negative"
-      ? "text-red-600 dark:text-red-400"
-      : "text-ink-900 dark:text-ink-50";
+    tone === "positive" ? "text-profit"
+    : tone === "negative" ? "text-loss"
+    : "text-text-primary";
 
   return (
     <div className="card p-4 sm:p-5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-ink-500 dark:text-ink-300">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-text-tertiary">
           {label}
         </span>
-        {icon && (
-          <span className="text-ink-400 dark:text-ink-400">{icon}</span>
-        )}
+        {icon && <span className="text-text-tertiary">{icon}</span>}
       </div>
-      <div className={`mt-2 text-2xl font-semibold tabular ${toneColor}`}>
+      <div className={`text-xl sm:text-2xl font-semibold tabular ${toneColor}`}>
         {value}
       </div>
       {hint != null && (
-        <div className="mt-1 text-sm text-ink-500 dark:text-ink-300 tabular">
-          {hint}
-        </div>
+        <div className="mt-1 text-sm text-text-secondary tabular">{hint}</div>
       )}
     </div>
   );

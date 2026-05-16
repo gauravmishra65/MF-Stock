@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import StatCard from "../../components/StatCard";
 import EmptyState from "../../components/EmptyState";
-import type { Currency, MutualFund } from "../../types";
+import type { MutualFund } from "../../types";
 import {
   aggregate,
   exportToCsv,
@@ -19,16 +19,14 @@ import {
 } from "../../lib/calculations";
 import { colorForChange, formatMoney, formatNumber, formatPercent } from "../../lib/format";
 import FundForm from "./FundForm";
-import type { FundsHook } from "../../lib/dataHooks";
-
-interface Props {
-  funds: FundsHook;
-  currency: Currency;
-}
+import { useFunds } from "../../lib/dataHooks";
+import { useUIStore } from "../../lib/store";
 
 const CATEGORY_COLORS = ["#2e72f5", "#10b981", "#f59e0b", "#ef4444", "#7c3aed", "#0891b2"];
 
-export default function MutualFundsPage({ funds: hook, currency }: Props) {
+export default function MutualFundsPage() {
+  const hook = useFunds();
+  const { currency } = useUIStore();
   const { funds, loading, error, addFund, updateFund, deleteFund } = hook;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<MutualFund | null>(null);
